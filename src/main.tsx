@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import App from './App'
+import { ErrorScreen } from './components/ErrorScreen'
 import './index.css'
 import './styles/effects.css'
 import { initTheme } from './lib/theme'
@@ -17,7 +18,9 @@ createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <AppProvider>
-        <App />
+        <ErrorScreen>
+          <App />
+        </ErrorScreen>
 
         <Analytics />
       </AppProvider>

@@ -14,6 +14,7 @@ import { useStreakPage } from './lib/useStreakPage'
 import { useUsernameClaim } from './lib/useUsernameClaim'
 import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
+import { loadPage } from './lib/freshPages'
 import { Auth } from './pages/Auth'
 import { Landing } from './pages/public/Landing'
 import { NotFound, NotFoundBody } from './pages/public/NotFound'
@@ -21,28 +22,28 @@ import { SeoPage } from './pages/public/SeoPage'
 import { useApp } from './state/AppContext'
 
 /** Each page's code is loaded only when it is first visited, so the public pages stay light and fast. */
-const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })))
-const BossBattle = lazy(() => import('./pages/BossBattle').then((m) => ({ default: m.BossBattle })))
-const Bosses = lazy(() => import('./pages/Bosses').then((m) => ({ default: m.Bosses })))
-const Daily = lazy(() => import('./pages/Daily').then((m) => ({ default: m.Daily })))
-const Duels = lazy(() => import('./pages/Duels').then((m) => ({ default: m.Duels })))
-const Glossary = lazy(() => import('./pages/Glossary').then((m) => ({ default: m.Glossary })))
-const Leaderboard = lazy(() => import('./pages/Leaderboard').then((m) => ({ default: m.Leaderboard })))
-const Learn = lazy(() => import('./pages/Learn').then((m) => ({ default: m.Learn })))
-const LessonPage = lazy(() => import('./pages/Lesson').then((m) => ({ default: m.LessonPage })))
-const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })))
-const Playground = lazy(() => import('./pages/Playground').then((m) => ({ default: m.Playground })))
-const Practice = lazy(() => import('./pages/Practice').then((m) => ({ default: m.Practice })))
-const PuzzlePage = lazy(() => import('./pages/Puzzle').then((m) => ({ default: m.PuzzlePage })))
-const Rewards = lazy(() => import('./pages/Rewards').then((m) => ({ default: m.Rewards })))
-const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })))
-const Quests = lazy(() => import('./pages/Quests').then((m) => ({ default: m.Quests })))
-const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
-const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
-const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
-const Tutor = lazy(() => import('./pages/Tutor').then((m) => ({ default: m.Tutor })))
-const Streak = lazy(() => import('./pages/Streak').then((m) => ({ default: m.Streak })))
-const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
+const Layout = lazy(() => loadPage(() => import('./components/Layout')).then((m) => ({ default: m.Layout })))
+const BossBattle = lazy(() => loadPage(() => import('./pages/BossBattle')).then((m) => ({ default: m.BossBattle })))
+const Bosses = lazy(() => loadPage(() => import('./pages/Bosses')).then((m) => ({ default: m.Bosses })))
+const Daily = lazy(() => loadPage(() => import('./pages/Daily')).then((m) => ({ default: m.Daily })))
+const Duels = lazy(() => loadPage(() => import('./pages/Duels')).then((m) => ({ default: m.Duels })))
+const Glossary = lazy(() => loadPage(() => import('./pages/Glossary')).then((m) => ({ default: m.Glossary })))
+const Leaderboard = lazy(() => loadPage(() => import('./pages/Leaderboard')).then((m) => ({ default: m.Leaderboard })))
+const Learn = lazy(() => loadPage(() => import('./pages/Learn')).then((m) => ({ default: m.Learn })))
+const LessonPage = lazy(() => loadPage(() => import('./pages/Lesson')).then((m) => ({ default: m.LessonPage })))
+const Onboarding = lazy(() => loadPage(() => import('./pages/Onboarding')).then((m) => ({ default: m.Onboarding })))
+const Playground = lazy(() => loadPage(() => import('./pages/Playground')).then((m) => ({ default: m.Playground })))
+const Practice = lazy(() => loadPage(() => import('./pages/Practice')).then((m) => ({ default: m.Practice })))
+const PuzzlePage = lazy(() => loadPage(() => import('./pages/Puzzle')).then((m) => ({ default: m.PuzzlePage })))
+const Rewards = lazy(() => loadPage(() => import('./pages/Rewards')).then((m) => ({ default: m.Rewards })))
+const Profile = lazy(() => loadPage(() => import('./pages/Profile')).then((m) => ({ default: m.Profile })))
+const Quests = lazy(() => loadPage(() => import('./pages/Quests')).then((m) => ({ default: m.Quests })))
+const Shop = lazy(() => loadPage(() => import('./pages/Shop')).then((m) => ({ default: m.Shop })))
+const WelcomeBack = lazy(() => loadPage(() => import('./pages/WelcomeBack')).then((m) => ({ default: m.WelcomeBack })))
+const Plans = lazy(() => loadPage(() => import('./pages/Plans')).then((m) => ({ default: m.Plans })))
+const Tutor = lazy(() => loadPage(() => import('./pages/Tutor')).then((m) => ({ default: m.Tutor })))
+const Streak = lazy(() => loadPage(() => import('./pages/Streak')).then((m) => ({ default: m.Streak })))
+const Stats = lazy(() => loadPage(() => import('./pages/Stats')).then((m) => ({ default: m.Stats })))
 
 function Loading() {
   return (
