@@ -66,13 +66,6 @@ export function ShopIcon({ size = 32, className }: IconProps) {
   </>)
 }
 
-export function MoreIcon({ size = 32, className }: IconProps) {
-  return svg(size, className, <>
-    <circle cx="16" cy="16" r="12" fill="#CE82FF" />
-    <circle cx="10.5" cy="16" r="2" fill="#fff" /><circle cx="16" cy="16" r="2" fill="#fff" /><circle cx="21.5" cy="16" r="2" fill="#fff" />
-  </>)
-}
-
 export function FlameIcon({ size = 24, className, muted = false }: IconProps) {
   return svg(size, className, <>
     <path d="M16 3c1 4.5 8 8 8 15.5A8.3 8.3 0 0 1 16 27a8.3 8.3 0 0 1-8-8.5c0-3 1.4-5.2 3-7 .6 1.6 1.4 2.6 2.6 3.2C13.2 10.600 14 6.500 16 3z" fill={muted ? '#E5E5E5' : '#FF9600'} />

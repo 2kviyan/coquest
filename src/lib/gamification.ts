@@ -260,4 +260,5 @@ export const newUserState = (username: string): UserState => ({
   plan: null,
   planGems: [],
   plansSeen: false,
+  saleSeen: '',
 })

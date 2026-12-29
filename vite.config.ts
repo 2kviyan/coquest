@@ -24,5 +24,6 @@ const vercelHeaders = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), vercelHeaders()],
-  server: { port: 5183 },
+  // The dev server has no API of its own, so plans and checkout ask the live site.
+  server: { port: 5183, proxy: { '/api': { target: 'https://www.coquest.website', changeOrigin: true } } },
 })

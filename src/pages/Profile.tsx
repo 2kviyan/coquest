@@ -1,10 +1,11 @@
-import { BarChart3, CalendarCheck, Check, Gift, GraduationCap, Lock, LogOut, Pencil, Puzzle, Settings as SettingsIcon, Skull, Swords, Upload } from 'lucide-react'
+import { CalendarCheck, Check, Gift, GraduationCap, Lock, Pencil, Puzzle, Skull, Swords, Upload } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { AVATAR_EXPRESSIONS, Avatar, fileToAvatar } from '../components/Avatar'
 import { BoltIcon, LeagueIcon, MedalIcon } from '../components/icons'
+import { SettingsPanel } from '../components/SettingsPanel'
 import { StreakFlame } from '../components/StreakFlame'
 import { MascotAvatar } from '../components/Mascot'
 import { PlanBadge, PlayerBadges } from '../components/PlayerBadge'
@@ -34,57 +35,20 @@ function Tile({ icon, value, label }: { icon: ReactNode; value: ReactNode; label
   )
 }
 
-export function Profile() {
-  const { state, patch, notify, cloud, signOut, userId } = useApp()
-  const badges = useBadges(userId ? [userId] : [])
-  const [picking, setPicking] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
-
-  const { level } = levelProgress(state.xp)
+/** The Progress tab: headline numbers, the nearest achievements and recent history. */
+function Progress() {
+  const { state } = useApp()
   const league = leagueFromXp(state.xp)
   const streak = liveStreak(state)
   const sum = totals(state)
-  const courses = COURSES.map((c) => ({ course: c, progress: courseProgress(c, state.lessons) })).filter((c) => c.progress.completed > 0)
   // Earned first, then the ones closest to being earned.
   const achievements = [...ACHIEVEMENTS].sort((a, b) => {
     const ratio = (x: typeof a) => (state.achievements[x.id] ? 2 : x.progress(state)[0] / x.progress(state)[1])
     return ratio(b) - ratio(a)
   })
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return
-    try {
-      patch({ avatar: await fileToAvatar(file) })
-      setPicking(false)
-    } catch (err) {
-      notify({ kind: 'error', title: 'Could not use that picture', body: err instanceof Error ? err.message : undefined })
-    }
-  }
-
   return (
-    <div>
-      <div className="grad-hero glow-blue relative flex h-[228px] items-end justify-center overflow-hidden rounded-[28px]">
-        <button onClick={() => setPicking(true)} aria-label="Change profile picture" className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-xl border-2 border-b-4 border-line bg-card text-body hover:bg-surface active:translate-y-0.5 active:border-b-2">
-          <Pencil size={20} strokeWidth={2.6} />
-        </button>
-        <button onClick={() => setPicking(true)} aria-label="Change profile picture" className="translate-y-6 rounded-full outline-dashed outline-[3px] outline-offset-4 outline-white">
-          <Avatar avatar={state.avatar} size={176} />
-        </button>
-      </div>
-
-      <div className="border-b-2 border-line pb-6 pt-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1><PlayerBadges badges={userId ? badges[userId] : undefined} /><PlanBadge tier={activeTier(state)} />{!activeTier(state) && <Link to="/plans" className="rounded-full border-2 border-blue px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blue hover:bg-blue-soft">Get Pro or Max</Link>}</div>
-        <p className="text-[15px] text-faint">Level {level}{!cloud && ' · local profile'}</p>
-        <p className="mt-2 text-[17px] text-body">Joined {new Date(state.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
-        {courses.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-            {courses.map(({ course, progress }) => (
-              <Link key={course.id} to={`/learn/${course.id}`} className="tnum text-[15px] font-bold text-blue hover:brightness-90">{course.name} {progress.pct}%</Link>
-            ))}
-          </p>
-        )}
-      </div>
-
+    <>
       <h2 className="mb-4 mt-7 text-2xl font-bold text-ink">Statistics</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Tile icon={<StreakFlame streak={streak} size={28} />} value={streak} label="Day streak" />
@@ -142,12 +106,69 @@ export function Profile() {
           })}
         </ol>
       )}
+    </>
+  )
+}
 
-      <div className="mt-9 grid gap-3 sm:grid-cols-3">
-        <Link to="/settings" className="press soft-card flex items-center gap-3 p-4 font-bold text-body"><SettingsIcon size={20} className="text-blue" />Settings</Link>
-        <Link to="/stats" className="press soft-card flex items-center gap-3 p-4 font-bold text-body"><BarChart3 size={20} className="text-blue" />Statistics</Link>
-        <button onClick={() => signOut().catch((err: unknown) => notify({ kind: 'error', title: 'Could not sign out', body: err instanceof Error ? err.message : undefined }))} className="press soft-card flex items-center gap-3 p-4 text-left font-bold text-body"><LogOut size={20} className="text-blue" />Sign out</button>
+const TABS = [{ hash: '', label: 'Progress' }, { hash: '#settings', label: 'Settings' }] as const
+
+/** Switches the lower half of the page. The choice lives in the address, so /profile#settings opens Settings. */
+function Tabs({ settings }: { settings: boolean }) {
+  return (
+    <nav className="mt-6 grid grid-cols-2 border-b-2 border-line" aria-label="Profile sections">
+      {TABS.map(({ hash, label }) => {
+        const on = settings === (hash !== '')
+        return <Link key={label} to={{ pathname: '/profile', hash }} replace aria-current={on ? 'page' : undefined} className={cx('label -mb-0.5 border-b-4 py-3 text-center text-[15px]', on ? 'border-blue text-blue' : 'border-transparent text-mute hover:text-body')}>{label}</Link>
+      })}
+    </nav>
+  )
+}
+
+export function Profile() {
+  const { state, patch, notify, cloud, userId } = useApp()
+  const settings = useLocation().hash === '#settings'
+  const badges = useBadges(userId ? [userId] : [])
+  const [picking, setPicking] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const { level } = levelProgress(state.xp)
+  const courses = COURSES.map((c) => ({ course: c, progress: courseProgress(c, state.lessons) })).filter((c) => c.progress.completed > 0)
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      patch({ avatar: await fileToAvatar(file) })
+      setPicking(false)
+    } catch (err) {
+      notify({ kind: 'error', title: 'Could not use that picture', body: err instanceof Error ? err.message : undefined })
+    }
+  }
+
+  return (
+    <div>
+      <div className="grad-hero glow-blue relative flex h-[228px] items-end justify-center overflow-hidden rounded-[28px]">
+        <button onClick={() => setPicking(true)} aria-label="Change profile picture" className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-xl border-2 border-b-4 border-line bg-card text-body hover:bg-surface active:translate-y-0.5 active:border-b-2">
+          <Pencil size={20} strokeWidth={2.6} />
+        </button>
+        <button onClick={() => setPicking(true)} aria-label="Change profile picture" className="translate-y-6 rounded-full outline-dashed outline-[3px] outline-offset-4 outline-white">
+          <Avatar avatar={state.avatar} size={176} />
+        </button>
       </div>
+
+      <div className="pt-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1><PlayerBadges badges={userId ? badges[userId] : undefined} /><PlanBadge tier={activeTier(state)} />{!activeTier(state) && <Link to="/plans" className="rounded-full border-2 border-blue px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blue hover:bg-blue-soft">Get Pro or Max</Link>}</div>
+        <p className="text-[15px] text-faint">Level {level}{!cloud && ' · local profile'}</p>
+        <p className="mt-2 text-[17px] text-body">Joined {new Date(state.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
+        {courses.length > 0 && (
+          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            {courses.map(({ course, progress }) => (
+              <Link key={course.id} to={`/learn/${course.id}`} className="tnum text-[15px] font-bold text-blue hover:brightness-90">{course.name} {progress.pct}%</Link>
+            ))}
+          </p>
+        )}
+      </div>
+
+      <Tabs settings={settings} />
+      {settings ? <SettingsPanel /> : <Progress />}
 
       <Modal open={picking} onClose={() => setPicking(false)}>
         <h2 className="text-xl font-bold text-ink">Profile picture</h2>

@@ -7,9 +7,9 @@ import assert from 'node:assert/strict'
 import type { BetaMessage, MessageCreateParamsNonStreaming } from '@anthropic-ai/sdk/resources/beta/messages/messages'
 import { PRODUCTS } from '../api/_plans.ts'
 import type { ServerConfig } from '../api/_plans.ts'
-import { LIMITS, TUTOR_MODEL, TUTOR_SYSTEM, buildTutorMessages, handleTutor, readTutorKey, readTutorRequest, replyText } from '../api/_tutor.ts'
+import { LIMITS, TUTOR_MODEL, TUTOR_SYSTEM, buildTutorMessages, handleTutor, readTutorKey, readTutorRequest, replyText, tutorReady } from '../api/_tutor.ts'
 import type { TutorDeps, TutorModel } from '../api/_tutor.ts'
-import { TUTOR_ERROR_MESSAGE, askQuest, readTutorResponse } from '../src/lib/tutorApi.ts'
+import { TUTOR_ERROR_MESSAGE, askQuest, fetchTutorReady, readTutorResponse } from '../src/lib/tutorApi.ts'
 
 const CONFIG: ServerConfig = { polarToken: 'polar-token', supabaseUrl: '', supabaseKey: '', polarApi: 'https://polar.test' }
 const ACCOUNT_ID = 'acct_12345678'
@@ -207,6 +207,15 @@ await test('the client posts to /api/tutor with the account and question', async
   assert.equal(sent.accountId, ACCOUNT_ID)
   assert.equal(sent.question, 'Why?')
   assert.deepEqual(await askQuest(input, { accountId: null, email: null, token: null }, f), { ok: false, reason: 'signed_out' })
+})
+
+await test('the plans page can ask whether the tutor is switched on', async () => {
+  assert.equal(tutorReady(CONFIG, 'key'), true)
+  assert.equal(tutorReady(CONFIG, ''), false)
+  const says = (ready: boolean) => (async () => new Response(JSON.stringify({ success: true, data: { ready }, error: null }))) as unknown as typeof fetch
+  assert.equal(await fetchTutorReady(says(true)), true)
+  assert.equal(await fetchTutorReady(says(false)), false)
+  assert.equal(await fetchTutorReady((async () => { throw new Error('offline') }) as unknown as typeof fetch), true)
 })
 
 console.log(`tutor: ${passed} tests passed`)

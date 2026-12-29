@@ -55,7 +55,7 @@ export function PredictStep({ code, output, onNext }: { code: string; output: st
             </>
           ) : (
             <>
-              {guess.trim() && reveal === 'shown' && (
+              {reveal === 'shown' && (
                 <>
                   <p className="label mb-2 mt-5 text-[13px] text-faint">You guessed</p>
                   <Code code={guess} />
@@ -68,7 +68,7 @@ export function PredictStep({ code, output, onNext }: { code: string; output: st
       </div>
       {reveal === null ? (
         <ScreenFooter>
-          <Button variant="ghost" size="lg" className="w-full sm:w-auto" onClick={() => setReveal('shown')}>Just show me</Button>
+          <span />
           <Button size="lg" className="w-full sm:w-[170px]" onClick={check} disabled={!guess.trim()}>Check guess</Button>
         </ScreenFooter>
       ) : (

@@ -36,7 +36,6 @@ const PuzzlePage = lazy(() => import('./pages/Puzzle').then((m) => ({ default: m
 const Rewards = lazy(() => import('./pages/Rewards').then((m) => ({ default: m.Rewards })))
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })))
 const Quests = lazy(() => import('./pages/Quests').then((m) => ({ default: m.Quests })))
-const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })))
 const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
@@ -109,7 +108,7 @@ export default function App() {
           <Route path="/shop" element={<Shop />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/bosses" element={<Bosses />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<Navigate to="/profile#settings" replace />} />
         </Route>
 
         {/* Tools that need the full width */}

@@ -122,10 +122,12 @@ export const replyText = (message: BetaMessage): string => {
   return text || EMPTY
 }
 
+export const tutorReady = (config: ServerConfig, apiKey: string): boolean => Boolean(apiKey) && isConfigured(config)
+
 /** Handles POST /api/tutor. Cheap checks run first, so bad requests never reach Polar or Claude. */
 export async function handleTutor(request: Request, deps: TutorDeps): Promise<Response> {
   if (!allowRequest(deps.ipHits, clientIp(request), deps.now())) return fail('rate_limited')
-  if (!deps.apiKey || !isConfigured(deps.config)) return fail('not_configured')
+  if (!tutorReady(deps.config, deps.apiKey)) return fail('not_configured')
   const body = await readJson(request, LIMITS.body)
   const req = readTutorRequest(body)
   if (!req) return fail('invalid')

@@ -133,6 +133,8 @@ export interface UserState {
   planGems: PlanTier[]
   /** True once the learner has seen the Free, Pro and Max comparison (in the welcome flow or as a pop-up). */
   plansSeen: boolean
+  /** The last sale announced to this learner (its final day), so each sale pops up once. */
+  saleSeen: string
 }
 
 export type PlanTier = 'pro' | 'max'

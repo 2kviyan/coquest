@@ -9,7 +9,7 @@ import { focusUnits, unitStats } from '../src/lib/detailedStats.ts'
 import { returnPathOf } from '../src/lib/embedCheckout.ts'
 import { newUserState } from '../src/lib/gamification.ts'
 import { fetchAccountPlan, readPlanResponse, requestCheckout } from '../src/lib/planApi.ts'
-import { GRACE_MS, activatePlan, activeTier, applyWeeklyPerks, bossRetriesLeft, applyAccountPlan, endPlan, needsRecheck, readPlan, spendBossRetry } from '../src/lib/plans.ts'
+import { GRACE_MS, PERKS, SALE, dollars, perDay, saleDaysLeft, activatePlan, activeTier, announcementFor, applyWeeklyPerks, bossRetriesLeft, applyAccountPlan, endPlan, needsRecheck, readPlan, spendBossRetry } from '../src/lib/plans.ts'
 import { MAX_SAVERS } from '../src/lib/rewards.ts'
 import type { UserState } from '../src/lib/types.ts'
 
@@ -150,6 +150,26 @@ await test('the pop-up checkout returns to CoQuest only for its own success URL'
 
 await test('the server refusing a second subscription reads as "subscribed"', () => {
   assert.deepEqual(readPlanResponse(409, { success: false, data: { tier: 'pro' }, error: 'subscribed' }), { ok: false, reason: 'subscribed' })
+})
+
+await test('a sale is announced once to everyone, subscribers included', () => {
+  const during = '2026-12-30', after = '2027-01-08'
+  const seen = { ...fresh(), plansSeen: true }
+  assert.equal(announcementFor(seen, during), 'sale')
+  assert.equal(announcementFor(activatePlan(seen, 'max', during), during), 'sale')
+  assert.equal(announcementFor({ ...seen, saleSeen: SALE.lastDay }, during), null)
+  assert.equal(announcementFor(seen, after), null)
+  assert.equal(announcementFor(fresh(), after), 'plans')
+})
+
+await test('prices, savings and the sale countdown', () => {
+  assert.equal(dollars(PERKS.pro.cents), '$2.99')
+  assert.equal(dollars(PERKS.max.cents), '$3.99')
+  assert.equal(dollars(100), '$1')
+  assert.equal(perDay('max'), '$0.13')
+  assert.equal(saleDaysLeft('2027-01-06'), 1)
+  assert.equal(saleDaysLeft(SALE.lastDay), 0)
+  assert.equal(saleDaysLeft('2027-01-08'), null)
 })
 
 console.log(`plans: ${passed} tests passed`)

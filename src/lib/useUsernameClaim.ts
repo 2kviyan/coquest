@@ -22,7 +22,7 @@ export function useUsernameClaim() {
       if (!live || !next) return
       try {
         rename(next)
-        notify({ kind: 'info', title: `Your username is now ${next}`, body: `Someone else already uses ${username}. You can change it in Settings.` })
+        notify({ kind: 'info', title: `Your username is now ${next}`, body: `Someone else already uses ${username}. You can change it in your profile settings.` })
       } catch (err) {
         console.warn('Could not switch to a free username', err)
       }

@@ -1,15 +1,16 @@
-import { Download, LogOut, Trash2 } from 'lucide-react'
+import { CreditCard, Download, LogOut, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { GoalPicker } from '../components/GoalPicker'
-import { Button, Modal, PageHeader, Panel, cx } from '../components/ui'
-import { ThemePicker } from '../components/ThemePicker'
+import { GoalPicker } from './GoalPicker'
+import { Button, Modal, Panel, cx } from './ui'
+import { ThemePicker } from './ThemePicker'
 import { haptic, hapticsOn, setHaptics } from '../lib/haptics'
 import { notificationPermission, requestNotifications, showNotification } from '../lib/notify'
 import type { Permission } from '../lib/notify'
 import { fetchReminderPref, setReminderPref, signedInEmail } from '../lib/repo'
 import { pushAvailable } from '../lib/push'
 import { REMINDER_HOUR } from '../lib/useDailyReminder'
+import { POLAR } from '../lib/plans'
 import { useApp } from '../state/AppContext'
 
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/
@@ -23,7 +24,8 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
   )
 }
 
-export function Settings() {
+/** Account, learning and data settings: the Settings tab of the Profile page. */
+export function SettingsPanel() {
   const { state, patch, rename, claimName, cloud, userId, signOut, deleteLocalAccount, resetProgress, notify, syncError } = useApp()
   const [name, setName] = useState(state.username)
   const [nameError, setNameError] = useState<string | null>(null)
@@ -117,9 +119,7 @@ export function Settings() {
   }
 
   return (
-    <div className="max-w-3xl">
-      <PageHeader title="Settings" />
-
+    <div className="mt-7">
       <h2 className="mb-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-mute">Account</h2>
       <Panel className="mb-7">
         <Row title="Username" hint="Shown on leaderboards and in duels.">
@@ -133,6 +133,12 @@ export function Settings() {
         </Row>
         <Row title="Storage" hint={cloud ? 'Your progress syncs to your account and is available on any device.' : 'Your progress is stored in this browser only. Clearing site data will erase it.'}>
           <span className={cx('rounded-md border px-2.5 py-1 text-xs font-semibold', syncError ? 'border-bad/40 text-bad' : 'border-line text-mute')}>{syncError ? 'Not saving' : cloud ? 'Cloud sync on' : 'Local profile'}</span>
+        </Row>
+        <Row title="Cancel subscription" hint="Opens your subscription page on Polar, where you can cancel, change plan or see receipts.">
+          <a href={POLAR.portal} target="_blank" rel="noopener noreferrer" className="label press inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border-2 border-b-4 border-line bg-card px-4 text-[13px] text-body"><CreditCard size={15} />Manage</a>
+        </Row>
+        <Row title="Sign out" hint={cloud ? 'Your progress stays saved in your account.' : 'Your progress stays saved in this browser. Log in again with your username and password.'}>
+          <Button variant="secondary" onClick={() => void leave()}><LogOut size={15} />Sign out</Button>
         </Row>
       </Panel>
 
@@ -189,9 +195,6 @@ export function Settings() {
         </Row>
         <Row title="Reset progress" hint="Erase all XP, lessons, streaks and achievements and start again. This cannot be undone.">
           <Button variant="danger" onClick={() => setConfirm('reset')}><Trash2 size={15} />Reset</Button>
-        </Row>
-        <Row title="Sign out" hint={cloud ? 'Your progress stays saved in your account.' : 'Your progress stays saved in this browser. Log in again with your username and password.'}>
-          <Button variant="secondary" onClick={() => void leave()}><LogOut size={15} />Sign out</Button>
         </Row>
         {!cloud && (
           <Row title="Delete account" hint="Removes this account, its password and all of its progress from this browser.">

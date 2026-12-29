@@ -22,6 +22,7 @@ export const hydrate = (raw: unknown, fallbackName: string): UserState => {
     planGems: readPlanGems(saved.planGems),
     // Players from before the plans existed see the comparison once as a pop-up.
     plansSeen: saved.plansSeen === true,
+    saleSeen: typeof saved.saleSeen === 'string' ? saved.saleSeen : '',
     // Anyone who already had saved progress before the welcome flow existed skips it.
     onboarded: saved.onboarded ?? true,
   }

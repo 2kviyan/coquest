@@ -49,3 +49,15 @@ export async function askQuest(input: TutorInput, who: PlanIdentity, fetchImpl: 
     return { ok: false, reason: 'network' }
   }
 }
+
+/** False only when the server says the tutor is off; an unreachable server is not taken as "off". */
+export async function fetchTutorReady(fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await fetchImpl('/api/tutor')
+    const body = (await res.json()) as { data?: { ready?: unknown } | null }
+    return body.data?.ready !== false
+  } catch (err) {
+    console.warn('Could not check the tutor', err)
+    return true
+  }
+}

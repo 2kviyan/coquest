@@ -9,12 +9,12 @@ import { NameQuestion } from '../components/NameQuestion'
 import { Mascot } from '../components/Mascot'
 import type { Motion } from '../components/Mascot'
 import { OptionButton } from '../components/OptionButton'
-import { PlanComparison } from '../components/PlanComparison'
+import { WelcomePlans } from '../components/WelcomePlans'
 import { Button, ScreenFooter, cx } from '../components/ui'
 import { COURSES, courseById } from '../content'
 import { GENERAL_BENEFITS, LEVELS, REASONS, WITH_CODE } from '../content/onboarding'
 import { withName } from '../lib/greeting'
-import { activeTier } from '../lib/plans'
+import { SALE, activeTier } from '../lib/plans'
 import { requestNotifications, showNotification } from '../lib/notify'
 import { useNameAnswer } from '../lib/useNameAnswer'
 import type { Expression, LangId } from '../lib/types'
@@ -146,7 +146,7 @@ export function Onboarding() {
   /** Saves the answers and ends the welcome flow, so it is not shown again (also before leaving for checkout). */
   const saveAnswers = () => {
     finishGreeting()
-    patch({ onboarded: true, plansSeen: true, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
+    patch({ onboarded: true, plansSeen: true, saleSeen: SALE.lastDay, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
   }
   const finish = () => {
     saveAnswers()
@@ -243,9 +243,9 @@ export function Onboarding() {
               <span className="mt-1 block text-[16px] font-semibold text-mute">A friendly nudge each evening when you have not reached your daily goal.</span>
             </Scene>
             {reminderNote ? (
-              <p className="animate-rise mt-2 rounded-xl bg-surface px-4 py-3 text-center text-[15px] font-bold text-body" role="status">{reminderNote} You can turn reminders on later in Settings.</p>
+              <p className="animate-rise mt-2 rounded-xl bg-surface px-4 py-3 text-center text-[15px] font-bold text-body" role="status">{reminderNote} You can turn reminders on later in your profile settings.</p>
             ) : (
-              <p className="mt-2 px-2 text-center text-[13px] text-faint">Reminders appear while CoQuest is open in a browser tab. You can change this any time in Settings.</p>
+              <p className="mt-2 px-2 text-center text-[13px] text-faint">Reminders appear while CoQuest is open in a browser tab. You can change this any time in your profile settings.</p>
             )}
           </>
         )
@@ -257,17 +257,12 @@ export function Onboarding() {
           </Scene>
         )
       case 'plans':
-        return (
-          <>
-            <Scene layout="row" expression="happy" motion="nod">Learning is free forever. Want extra perks too?</Scene>
-            <div className="mt-6"><PlanComparison current={activeTier(state)} onFree={finish} onCheckout={saveAnswers} /></div>
-            <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Plans.</p>
-          </>
-        )
+        return null
     }
   })()
 
   const wide = 'w-full sm:w-[240px]'
+  const plans = <WelcomePlans name={who} course={course?.name ?? 'coding'} current={activeTier(state)} onFree={finish} onCheckout={saveAnswers} />
 
   return (
     <div className="flex h-full flex-col bg-card">
@@ -280,9 +275,9 @@ export function Onboarding() {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col overflow-y-auto">
+      {step === 'plans' ? plans : <div className="flex flex-1 flex-col overflow-y-auto">
         <div key={step} className={cx('animate-rise mx-auto w-full max-w-[600px] px-4 py-6', step === 'level' && 'my-auto')}>{content}</div>
-      </div>
+      </div>}
 
       {step !== 'plans' && <ScreenFooter>
         {step === 'remind' && !reminderNote ? (

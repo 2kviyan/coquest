@@ -5,14 +5,17 @@
  * ever needed. The perks below then switch on. Lessons stay free on every plan.
  * Pure functions only, so scripts/test-plans.ts can run them in Node.
  */
-import { weekStartOf } from './dates.ts'
+import { daysBetween, weekStartOf } from './dates.ts'
 import { addGems } from './gamification.ts'
 import { MAX_SAVERS } from './rewards.ts'
 import type { PlanState, PlanTier, UserState } from './types.ts'
 
 export interface Perks {
   name: string
-  price: string
+  /** Monthly price in US cents. Must match what Polar charges. */
+  cents: number
+  /** The price outside the sale, shown crossed out while it runs. */
+  usualCents: number
   welcomeGems: number
   freezesPerWeek: number
   bossRetriesPerWeek: number
@@ -21,12 +24,25 @@ export interface Perks {
 }
 
 export const PERKS: Readonly<Record<PlanTier, Perks>> = {
-  pro: { name: 'Pro', price: '$6.99/month', welcomeGems: 10_000, freezesPerWeek: 1, bossRetriesPerWeek: 3, detailedStats: false, earlyAccess: false },
-  max: { name: 'Max', price: '$9.99/month', welcomeGems: 50_000, freezesPerWeek: 3, bossRetriesPerWeek: 5, detailedStats: true, earlyAccess: true },
+  pro: { name: 'Pro', cents: 299, usualCents: 699, welcomeGems: 10_000, freezesPerWeek: 1, bossRetriesPerWeek: 3, detailedStats: false, earlyAccess: false },
+  max: { name: 'Max', cents: 399, usualCents: 999, welcomeGems: 50_000, freezesPerWeek: 3, bossRetriesPerWeek: 5, detailedStats: true, earlyAccess: true },
+}
+
+/** The sale the plan cards announce. It disappears by itself after `lastDay`; Polar's prices are changed by hand. */
+export const SALE = { name: 'New Year Sale', endsOn: 'January 7', lastDay: '2027-01-07' } as const
+
+const DAYS_PER_MONTH = 30
+export const dollars = (cents: number): string => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`)
+export const perDay = (tier: PlanTier): string => dollars(Math.round(PERKS[tier].cents / DAYS_PER_MONTH))
+
+/** Days until the sale's last day (0 on the day itself), or null once it is over. */
+export const saleDaysLeft = (today: string): number | null => {
+  const left = daysBetween(today, SALE.lastDay)
+  return left >= 0 ? left : null
 }
 
 /** What each plan's card lists (each line fits Polar's 42-character benefit limit). */
-export const PLAN_FEATURES: Readonly<Record<PlanTier, readonly { text: string; soon?: boolean }[]>> = {
+export const PLAN_FEATURES: Readonly<Record<PlanTier, readonly { text: string }[]>> = {
   pro: [
     { text: '10,000 gems the moment you subscribe' },
     { text: '1 free streak freeze every week' },
@@ -67,6 +83,12 @@ export const activeTier = (s: UserState, now: Date = new Date()): PlanTier | nul
   if (!s.plan) return null
   const age = now.getTime() - Date.parse(s.plan.checkedAt)
   return Number.isFinite(age) && age <= GRACE_MS ? s.plan.tier : null
+}
+
+/** Which pop-up to show once: a running sale goes to everyone, the plans only to those without one. */
+export const announcementFor = (s: UserState, today: string, now: Date = new Date()): 'sale' | 'plans' | null => {
+  if (saleDaysLeft(today) !== null) return s.saleSeen === SALE.lastDay ? null : 'sale'
+  return s.plansSeen || activeTier(s, now) ? null : 'plans'
 }
 
 export const perksOf = (s: UserState, now: Date = new Date()): Perks | null => {

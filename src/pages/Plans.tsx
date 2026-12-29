@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PlanComparison } from '../components/PlanComparison'
+import { PlanCards } from '../components/PlanCards'
 import { PlanBadge } from '../components/PlayerBadge'
 import { Button, PageHeader, Panel } from '../components/ui'
 import { dayKey } from '../lib/dates'
@@ -73,11 +73,11 @@ export function Plans() {
   const { check, run } = useAccountCheck(tier)
   return (
     <div className="space-y-5">
-      <PageHeader title="Plans" subtitle="Every lesson is free. Pro and Max add rewards, perks and tools for serious learners." />
+      <PageHeader title="Plans" subtitle="Every lesson is free. Pro and Max add extra perks." />
       <CheckoutReturn />
       {!tier && check.kind === 'failed' && <CheckFailed message={check.message} onRetry={run} />}
       {tier && <CurrentPlan tier={tier} />}
-      <PlanComparison current={tier} />
+      <PlanCards current={tier} />
       <p className="text-center text-[13px] text-faint">Monthly subscriptions, cancel any time. Your plan belongs to your CoQuest account, so it works on every device you sign in on. Payments are handled by Polar, which also handles tax for your country.</p>
     </div>
   )

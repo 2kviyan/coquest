@@ -254,7 +254,7 @@ export const PUBLIC_PAGES: PublicPage[] = [
     faq: [
       { question: 'Does gamification actually help with learning to code?', answer: 'It can help you stay consistent, which is a big part of learning. CoQuest keeps the focus on writing real code, with the game elements supporting your practice.' },
       { question: 'What are streaks?', answer: 'A streak counts the days in a row you reach your daily goal. Streak freezes protect it if you miss a day.' },
-      { question: 'Can I turn the reminders off?', answer: 'Yes. Practice reminders can be switched on or off in Settings.' },
+      { question: 'Can I turn the reminders off?', answer: 'Yes. Practice reminders can be switched on or off in your profile settings.' },
     ],
     related: ['/learn-coding-online', '/coding-challenges', '/coding-lessons-for-beginners'],
     cta: 'Start your coding quest',
