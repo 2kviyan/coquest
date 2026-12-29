@@ -40,13 +40,16 @@ export const markStreakCelebrated = (day: string = dayKey()): void => {
   }
 }
 
-/** The last seven days ending today, lit for each day inside the current streak. */
-export const streakWeek = (streak: number, today: string = dayKey()): WeekDay[] =>
+/**
+ * The last seven days ending today, lit for each day inside the current streak.
+ * Until today's lesson is done (`doneToday` false) the streak ends yesterday and today stays unlit.
+ */
+export const streakWeek = (streak: number, today: string = dayKey(), doneToday = true): WeekDay[] =>
   Array.from({ length: WEEK_LENGTH }, (_, i) => {
     const back = WEEK_LENGTH - 1 - i
     const key = addDays(today, -back)
     const weekday = new Date(`${key}T12:00:00`).getDay()
-    return { key, label: WEEKDAY[weekday], lit: back < streak, today: back === 0 }
+    return { key, label: WEEKDAY[weekday], lit: (doneToday || back > 0) && back - (doneToday ? 0 : 1) < streak, today: back === 0 }
   })
 
 /** The next streak milestone with a reward, or null once every milestone is behind the player. */
@@ -54,6 +57,13 @@ export const nextMilestone = (streak: number): { days: number; left: number } | 
   const next = STREAK_REWARDS.find((r) => r.days > streak)
   return next ? { days: next.days, left: next.days - streak } : null
 }
+
+/** What the streak page says before today's lesson is done. */
+export const streakNudge = (streak: number): string =>
+  streak > 0 ? 'One lesson today keeps your flame alive.' : 'Finish a lesson today to light your flame.'
+
+/** The flame's big moments, shown as a row on the streak page. */
+export const FLAME_STAGES = [1, 7, 30, 100, 365] as const
 
 /** A short cheer for the streak screen. Milestone days get their own line. */
 export const streakCheer = (streak: number): string => {

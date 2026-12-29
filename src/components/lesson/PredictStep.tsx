@@ -30,7 +30,7 @@ export function PredictStep({ code, output, onNext }: { code: string; output: st
   return (
     <>
       <div className="step-in flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
+        <div className="mx-auto flex tablet-roomy min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           <div className="relative flex items-end gap-3">
             {reveal === 'match' && <Confetti />}
             <Mascot key={reveal ?? 'guess'} expression={reveal === 'match' ? 'excited' : reveal ? 'happy' : 'thinking'} motion={reveal === 'match' ? 'dance' : reveal ? 'nod' : 'look'} size={96} className="shrink-0" />
@@ -94,7 +94,7 @@ export function ExampleStep({ code, output, onNext }: { code: string; output?: s
   return (
     <>
       <div className="step-in flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
+        <div className="mx-auto flex tablet-roomy min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           <div className="flex items-end gap-3">
             <Mascot expression="curious" motion="talk" size={96} className="shrink-0" />
             <h1 className="mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">Here it is all together. Read it one line at a time.</h1>

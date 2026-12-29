@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { EVOLVE_FROM, MAX_FLAME_DAYS, flameLook, mixStops } from '../src/lib/flameLook.ts'
-import { extendsStreakToday, nextMilestone, shareFileName, shouldCelebrateStreak, streakCheer, streakWeek } from '../src/lib/streakShare.ts'
+import { extendsStreakToday, nextMilestone, shareFileName, shouldCelebrateStreak, streakCheer, streakNudge, streakWeek } from '../src/lib/streakShare.ts'
 
 let passed = 0
 const test = (name: string, fn: () => void) => {
@@ -66,12 +66,11 @@ test('the shared file is named after the streak', () => {
 })
 
 // ── Flame evolution ───────────────────────────────────────────────────────
-test('up to 6 days the flame is the normal orange fire', () => {
+test('up to 6 days the flame stays orange, without lightning', () => {
   for (const days of [0, 1, 2, 6]) {
     const look = flameLook(days)
     assert.equal(look.outer, '#FF9600')
     assert.equal(look.inner, '#FFC800')
-    assert.equal(look.scale, 1)
     assert.equal(look.bolts, 0)
     assert.equal(look.crackles, 0)
   }
@@ -96,6 +95,23 @@ test('the flame keeps growing, with more bolts and lightning, all the way to 365
   }
   assert.ok(flameLook(365).crackles > flameLook(7).crackles)
   assert.ok(flameLook(10).scale > flameLook(8).scale, 'grows day by day, not in jumps')
+})
+
+test('the flame is bigger every single day, with more side flames and embers', () => {
+  assert.equal(flameLook(1).scale, 1)
+  for (let day = 2; day <= MAX_FLAME_DAYS; day++) assert.ok(flameLook(day).scale > flameLook(day - 1).scale, `bigger on day ${day}`)
+  for (const [less, more] of [[1, 3], [3, 14], [14, 100]]) {
+    assert.ok(flameLook(more).licks > flameLook(less).licks)
+    assert.ok(flameLook(more).embers > flameLook(less).embers)
+  }
+  assert.equal(flameLook(0).embers, 0)
+})
+
+test('before today\'s lesson, today is unlit and the streak ends yesterday', () => {
+  assert.deepEqual(streakWeek(2, TODAY, false).map((d) => d.lit), [false, false, false, false, true, true, false])
+  assert.ok(streakWeek(0, TODAY, false).every((d) => !d.lit))
+  assert.match(streakNudge(2), /alive/)
+  assert.match(streakNudge(0), /light/)
 })
 
 test('it gets bluer as the streak grows, bluest at 365', () => {

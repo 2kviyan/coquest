@@ -42,6 +42,13 @@ export const welcomeBack = (name: string, streak: number, seed: number): string 
   return streak > 0 ? `${hello} Your ${streak}-day streak is waiting for you.` : `${hello} Ready to learn something new?`
 }
 
+/** "240 XP and 6 lessons, right where you left them." Null when there is nothing saved yet. */
+export const savedProgressLine = (xp: number, lessons: number): string | null => {
+  if (xp <= 0) return null
+  const done = lessons > 0 ? ` and ${lessons} ${lessons === 1 ? 'lesson' : 'lessons'}` : ''
+  return `${xp.toLocaleString('en-US')} XP${done}, right where you left ${done ? 'them' : 'it'}.`
+}
+
 const KEY = 'pyquest:v1:greet-login'
 
 const sessionStore = (): Storage | undefined => {

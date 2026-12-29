@@ -24,7 +24,7 @@ function AccountButton() {
   const on = useLocation().pathname === '/profile'
   return (
     <Link to="/profile" aria-label="Profile" title="Profile" aria-current={on ? 'page' : undefined}
-      className={cx('press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 lg:hidden', on ? 'border-blue' : 'border-transparent')}>
+      className={cx('press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 md:hidden', on ? 'border-blue' : 'border-transparent')}>
       <Avatar avatar={state.avatar} size={36} />
     </Link>
   )
@@ -37,7 +37,7 @@ function StatBar({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center justify-between gap-1 sm:gap-4', className)}>
       <AccountButton />
-      <Link to="/rewards" className="tnum flex items-center gap-2 rounded-xl px-2 py-1.5 text-[15px] font-bold hover:bg-surface" title={`${streak}-day streak`}>
+      <Link to="/streak" className="tnum flex items-center gap-2 rounded-xl px-2 py-1.5 text-[15px] font-bold hover:bg-surface" title={`${streak}-day streak`}>
         <StreakFlame streak={streak} size={26} className={streak > 0 ? 'animate-bob' : undefined} />
         <span style={streak > 0 ? { color: flameLook(streak).outer } : undefined}><CountUp value={streak} showDelta={false} className={streak > 0 ? undefined : 'text-faint'} /></span>
       </Link>
@@ -155,7 +155,7 @@ function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
 export function Toasts() {
   const { toasts, dismissToast } = useApp()
   return (
-    <div className="pointer-events-none fixed bottom-20 right-4 z-[60] flex flex-col gap-2 lg:bottom-4">
+    <div className="pointer-events-none fixed bottom-20 right-4 z-[60] flex flex-col gap-2 md:bottom-4">
       {toasts.map((t) => (
         <div key={t.id} className="pointer-events-auto"><ToastCard toast={t} onDone={() => dismissToast(t.id)} /></div>
       ))}
@@ -175,13 +175,13 @@ export function useRewardToasts() {
   }
 }
 
-/** The content column next to the rail: 592px, growing to 720px and 820px on wide screens. */
-const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[820px]'
+/** The content column next to the rail: 592px, 680px on an upright tablet, growing to 720px and 820px on wide screens. */
+const RAIL_CONTENT_WIDTH = 'max-w-[592px] md:max-w-[680px] lg:max-w-[720px] xl:max-w-[720px] 2xl:max-w-[820px]'
 
 /**
  * The web shell: navigation on the left, a content column and, when `rail` is set, a column of
  * cards pinned to the right edge (384px, 480px on very wide screens), with the content centred
- * in the space between. Below `lg` it becomes the phone layout with a stat bar on top
+ * in the space between. Tablets get a slim icon menu. Below `md` it becomes the phone layout with a stat bar on top
  * and a tab bar at the bottom. Other pages use the full content width instead.
  */
 const SLIDE_PX = 28
@@ -202,13 +202,13 @@ export function Layout({ rail = false }: { rail?: boolean }) {
     <div className="flex min-h-full overflow-x-clip">
       {isWinterSeason() && <Snowfall />}
       <Sidebar />
-      <div className={cx('flex min-w-0 flex-1 justify-center gap-12 px-4 lg:px-6', rail && 'xl:pl-12')}>
+      <div className={cx('flex min-w-0 flex-1 justify-center gap-12 px-4 md:px-6', rail && 'xl:pl-12')}>
         {/* With the rail, this column takes all the space left of it and centres its content there,
             so the rail sits at the right edge and the content grows on wider screens. The left padding
             matches the gap before the rail, so the content is centred between the two. */}
         <div className={cx('flex min-w-0 justify-center', rail ? 'flex-1' : 'w-full max-w-[1008px]')}>
-        <div className={cx('w-full min-w-0 pb-24 lg:pb-12', rail && RAIL_CONTENT_WIDTH)}>
-          <StatBar className={cx('sticky top-0 z-30 -mx-4 border-b-2 border-line bg-card/90 px-4 py-2 backdrop-blur-md', rail ? 'xl:hidden' : '', 'lg:static lg:mx-0 lg:justify-end lg:gap-6 lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-6 lg:backdrop-blur-none')} />
+        <div className={cx('w-full min-w-0 pb-24 md:pb-12', rail && RAIL_CONTENT_WIDTH)}>
+          <StatBar className={cx('sticky top-0 z-30 -mx-4 border-b-2 border-line bg-card/90 px-4 py-2 backdrop-blur-md', rail ? 'xl:hidden' : '', 'md:static md:mx-0 md:justify-end md:gap-6 md:border-b-0 md:bg-transparent md:px-0 md:pt-6 md:backdrop-blur-none')} />
           {syncError && <p className="mt-4 rounded-xl border-2 border-bad bg-bad-soft px-4 py-2.5 text-sm font-bold text-bad-dark" role="alert">Not saved — {syncError}</p>}
           <main className="pt-6">
             <PageSlide />

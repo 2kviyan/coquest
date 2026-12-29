@@ -1,6 +1,7 @@
 /**
  * Flame evolution: how the streak flame (and its background) looks at each streak length.
- * Up to 6 days it is the normal orange fire. From day 7 it grows bigger day by day, crackles with
+ * It grows a little every day from day 2, with more side flames and embers. Up to 6 days it is orange;
+ * from day 7 it crackles with
  * lightning that builds up all the way to 365 days, and cools from orange through violet to blue.
  * The streak background is always blue, deepening as the streak grows.
  */
@@ -11,6 +12,15 @@ export const FLAME_INNER_PATH = 'M16 15.5c2 2 3.6 3.5 3.6 5.7a3.6 3.6 0 0 1-7.2 
 export const BOLT_PATH = 'M18.5 3 7 18h7l-1.5 11L25 13.5h-7.3z'
 export const BOLT_FILL = '#FFE14D'
 export const BOLT_EDGE = '#E5A400'
+
+/** Three evenly scattered numbers (0..1) for ember i: fixed, so embers never jump about between renders. */
+export const emberSpot = (i: number): [number, number, number] => [(i * 0.7549 + 0.2) % 1, (i * 0.5698 + 0.6) % 1, (i * 0.4142) % 1]
+
+/** Where side flame i sits, in the 32 x 32 box: left and right in turn, smaller further out. */
+export const lickPlace = (i: number): { x: number; scale: number } => {
+  const step = Math.floor(i / 2)
+  return { x: (i % 2 ? 1 : -1) * (6 + step * 3.6), scale: 0.62 - step * 0.13 }
+}
 
 /** Where bolt i of n sits around the flame, as an angle in radians (spread over the top and sides). */
 export const boltAngle = (i: number, n: number): number => {
@@ -24,9 +34,12 @@ export const EVOLVE_FROM = 7
 /** The streak with the biggest, bluest flame. */
 export const MAX_FLAME_DAYS = 365
 /** How much bigger the flame is at MAX_FLAME_DAYS than a normal one. */
-const MAX_EXTRA_SCALE = 0.9
-/** The flame grows a little on day 7 straight away, so the change is visible. */
-const FIRST_GROWTH = 0.06
+const MAX_EXTRA_SCALE = 1.2
+/** Embers rising from the flame: a few on day 1, up to MAX_EMBERS at 365 days. */
+const MIN_EMBERS = 5
+const MAX_EMBERS = 30
+/** Smaller flames burning beside the main one, by streak. */
+const LICK_STEPS: ReadonlyArray<readonly [days: number, licks: number]> = [[100, 6], [14, 4], [3, 2]]
 /** Lightning crackles around the flame: one on day 7, up to MAX_CRACKLES at 365 days. */
 const MAX_CRACKLES = 8
 /** How far along the colour path the flame jumps on day 7, so the change is visible straight away. */
@@ -51,7 +64,13 @@ export interface FlameLook {
   evolved: boolean
   /** 0 at EVOLVE_FROM days and below, rising to 1 at MAX_FLAME_DAYS. */
   heat: number
+  /** 0 on day 1, rising to 1 at MAX_FLAME_DAYS: quick at first, so each early day looks different. */
+  growth: number
   scale: number
+  /** Smaller flames beside the main one. */
+  licks: number
+  /** Embers rising from the flame. */
+  embers: number
   outer: string
   inner: string
   bolts: number
@@ -90,13 +109,19 @@ const stageName = (streak: number): string => {
   return 'Flame'
 }
 
+const growthAt = (streak: number): number => (streak <= 1 ? 0 : clamp01(Math.log(streak) / Math.log(MAX_FLAME_DAYS)))
+
 export const flameLook = (streak: number): FlameLook => {
+  const growth = growthAt(streak)
   const heat = streak < EVOLVE_FROM ? 0 : clamp01((streak - EVOLVE_FROM) / (MAX_FLAME_DAYS - EVOLVE_FROM))
   const tint = streak < EVOLVE_FROM ? 0 : FIRST_STEP + heat * (1 - FIRST_STEP)
   return {
     evolved: streak >= EVOLVE_FROM,
     heat,
-    scale: streak < EVOLVE_FROM ? 1 : 1 + FIRST_GROWTH + heat * (MAX_EXTRA_SCALE - FIRST_GROWTH),
+    growth,
+    scale: 1 + growth * MAX_EXTRA_SCALE,
+    licks: LICK_STEPS.find(([days]) => streak >= days)?.[1] ?? 0,
+    embers: streak <= 0 ? 0 : Math.round(MIN_EMBERS + growth * (MAX_EMBERS - MIN_EMBERS)),
     outer: mixStops(OUTER_STOPS, tint),
     inner: mixStops(INNER_STOPS, tint),
     bolts: BOLT_STEPS.find(([days]) => streak >= days)?.[1] ?? 0,

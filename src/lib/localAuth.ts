@@ -12,12 +12,14 @@ import type { UserState } from './types'
 // account and progress already saved in people's browsers. They are never shown to users.
 const ACCOUNTS_KEY = 'pyquest:v1:accounts'
 const SESSION_KEY = 'pyquest:v1:session'
+const LAST_PLAYER_KEY = 'pyquest:v1:last-player'
 const LEGACY_STATE_KEY = 'pyquest:v1:state'
 const stateKey = (id: string) => `pyquest:v1:state:${id}`
 
 const ITERATIONS = 210_000
 export const MIN_PASSWORD = 8
 const LOGIN_ERROR = 'That email or password is not right.'
+const GOOGLE_ONLY_ERROR = 'That account uses Google. Press “Continue with Google” to log in.'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const isEmail = (text: string): boolean => EMAIL.test(text.trim())
@@ -152,7 +154,8 @@ export const verifyLogin = async (login: string, password: string): Promise<stri
   const salt = account ? fromBase64(account.salt) : crypto.getRandomValues(new Uint8Array(16))
   const hash = await derive(password, salt, account?.iterations ?? ITERATIONS)
   // Accounts made with Google have no password hash, so a password can never match them.
-  if (!account || account.hash === '' || !equal(hash, account.hash)) throw new Error(LOGIN_ERROR)
+  if (account?.hash === '') throw new Error(GOOGLE_ONLY_ERROR)
+  if (!account || !equal(hash, account.hash)) throw new Error(LOGIN_ERROR)
   return account.id
 }
 
@@ -184,8 +187,19 @@ export const getSession = (): string | null => {
 }
 
 export const setSession = (id: string | null): void => {
-  if (id) write(SESSION_KEY, id)
-  else localStorage.removeItem(SESSION_KEY)
+  if (id) {
+    write(SESSION_KEY, id)
+    write(LAST_PLAYER_KEY, id)
+  } else localStorage.removeItem(SESSION_KEY)
+}
+
+export interface LastPlayer { username: string; email?: string }
+
+/** Who last used this browser, for the log-in page. Null once that account is deleted. */
+export const lastPlayer = (): LastPlayer | null => {
+  const id = read<string | null>(LAST_PLAYER_KEY, null)
+  const account = accounts().find((a) => a.id === id)
+  return account ? { username: account.username, email: account.email } : null
 }
 
 export const loadAccountState = (id: string): UserState | null => {

@@ -276,7 +276,7 @@ export function Onboarding() {
       </header>
 
       {step === 'plans' ? plans : <div className="flex flex-1 flex-col overflow-y-auto">
-        <div key={step} className={cx('animate-rise mx-auto w-full max-w-[600px] px-4 py-6', step === 'level' && 'my-auto')}>{content}</div>
+        <div key={step} className={cx('tablet-roomy animate-rise mx-auto w-full max-w-[600px] px-4 py-6', step === 'level' && 'my-auto')}>{content}</div>
       </div>}
 
       {step !== 'plans' && <ScreenFooter>

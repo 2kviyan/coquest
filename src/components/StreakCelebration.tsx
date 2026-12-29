@@ -2,9 +2,10 @@ import { Download, Share2 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { downloadCard, drawStreakCard, shareCard } from '../lib/streakImage'
 import { flameLook } from '../lib/flameLook'
-import { nextMilestone, streakCheer, streakWeek } from '../lib/streakShare'
+import { nextMilestone, streakCheer, streakNudge, streakWeek } from '../lib/streakShare'
 import { Confetti } from './Confetti'
 import { withName } from '../lib/greeting'
+import { FlameJourney } from './FlameJourney'
 import { Mascot } from './Mascot'
 import { StreakFlame } from './StreakFlame'
 import { Button, cx } from './ui'
@@ -35,28 +36,41 @@ const sparksFor = (tap: number): Spark[] =>
 
 type Busy = 'share' | 'download' | null
 
-interface Props { streak: number; username: string; onContinue: () => void }
+/** The flame's size on day 1; it grows from there (see flameLook). */
+const FLAME_PX = 130
 
-/** Full-screen streak celebration shown after the lesson that extends the streak, with share and download. */
-export function StreakCelebration({ streak, username, onContinue }: Props) {
-  const [shown, setShown] = useState(Math.max(0, streak - 1))
+interface Props {
+  streak: number
+  username: string
+  onContinue: () => void
+  /** False on the streak page before today's lesson: today stays unlit and the learner is nudged. */
+  doneToday?: boolean
+  /** The longest streak so far, shown on the streak page. */
+  best?: number
+}
+
+/** Full-screen streak page: shown after the lesson that extends the streak and at /streak, with share and download. */
+export function StreakCelebration({ streak, username, onContinue, doneToday = true, best }: Props) {
+  const [shown, setShown] = useState(doneToday ? Math.max(0, streak - 1) : streak)
   const [busy, setBusy] = useState<Busy>(null)
   const [note, setNote] = useState('')
   const quest = useRef<HTMLDivElement>(null)
   const [card, setCard] = useState<Blob | null>(null)
   const [taps, setTaps] = useState(0)
   const [tilt, setTilt] = useState(0)
-  const week = streakWeek(streak)
+  const week = streakWeek(streak, undefined, doneToday)
   const milestone = nextMilestone(streak)
   const cheer = streakCheer(streak)
+  const alight = streak > 0
   const look = flameLook(streak)
   // Always a blue sky, deepening with the streak, with a glow behind the flame in the flame's colour.
   const sky = `linear-gradient(180deg, ${look.sky[0]} 0%, ${look.sky[1]} 50%, ${look.sky[2]} 100%)`
   const wash = 'radial-gradient(circle at 50% 26%, rgb(255 255 255 / 0.32) 0%, transparent 48%)'
-  const bubble = withName(taps >= TAPS_FOR_FIRE ? 'Whoa! You are literally on fire!' : cheer, username)
+  const bubble = withName(taps >= TAPS_FOR_FIRE ? 'Whoa! You are literally on fire!' : doneToday ? cheer : streakNudge(streak), username)
 
   // Draw the share card ahead of time: phones only open the share sheet straight from a tap.
   useEffect(() => {
+    if (!alight) return
     let live = true
     const timer = setTimeout(() => {
       drawStreakCard({ streak, cheer, week, username, mascot: quest.current?.querySelector('svg') })
@@ -87,15 +101,15 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
 
   const run = async (kind: Exclude<Busy, null>) => {
     setBusy(kind)
-    setNote('')
+    setNote(kind === 'share' ? 'Pick Instagram, then Story.' : '')
     try {
       const blob = card ?? await drawStreakCard({ streak, cheer, week, username, mascot: quest.current?.querySelector('svg') })
       if (kind === 'download') {
         downloadCard(blob, streak)
-        setNote('Saved! Find it in your downloads.')
+        setNote('Saved to your downloads.')
       } else {
         const outcome = await shareCard(blob, streak)
-        setNote(outcome === 'downloaded' ? 'Sharing is not available here, so we saved the image instead.' : outcome === 'shared' ? 'Shared! Your friends will be impressed.' : '')
+        setNote(outcome === 'downloaded' ? 'We saved the picture. Open Instagram, start a story and pick it.' : outcome === 'shared' ? 'Shared! Your friends will be impressed.' : '')
       }
     } catch (error) {
       console.error('Streak card failed', error)
@@ -110,9 +124,10 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
       <div className="pointer-events-none absolute inset-0 opacity-50" aria-hidden="true"><div className="chest-rays absolute left-1/2 top-[30%] h-[900px] w-[900px] -translate-x-1/2 -translate-y-1/2" style={{ '--ray': '#FFFFFF' } as CSSProperties} /></div>
       <div className="pointer-events-none absolute inset-0" style={{ background: wash }} aria-hidden="true" />
       {taps > 0 && <div key={`flash-${taps}`} className="sky-flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />}
-      <div className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 text-center" onPointerMove={lean} onPointerLeave={() => setTilt(0)}>
+      <div className="tablet-roomy relative flex flex-1 flex-col items-center overflow-y-auto [&>:first-child]:mt-auto [&>:last-child]:mb-auto overflow-x-hidden px-4 pb-8 pt-14 text-center lg:landscape:flex-row lg:landscape:justify-center lg:landscape:gap-20 lg:landscape:[&>*]:!my-auto" onPointerMove={lean} onPointerLeave={() => setTilt(0)}>
+        <div className="flex flex-col items-center">
         <div className="relative">
-          <Confetti loop />
+          {doneToday && <Confetti loop />}
           <button
             type="button"
             onClick={poke}
@@ -120,7 +135,7 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
             className="streak-flame-in relative mx-auto flex cursor-pointer justify-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/60"
           >
             <span className="flame-tilt inline-flex" style={{ transform: `rotate(${tilt}deg)` }}>
-              <span key={taps} className={cx('inline-flex', taps > 0 && 'flame-flare')}><StreakFlame streak={streak} size={150} grow /></span>
+              <span key={taps} className={cx('inline-flex', taps > 0 && 'flame-flare')}><StreakFlame streak={streak} size={FLAME_PX} grow /></span>
             </span>
             {taps > 0 && sparksFor(taps).map((spark) => (
               <span
@@ -133,7 +148,7 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
           </button>
           <p key={shown} className={cx('tnum -mt-3 text-[88px] font-black leading-none text-white', shown === streak && 'streak-bump')} style={{ textShadow: `0 5px 0 rgb(0 0 0 / 0.18), 0 0 28px ${look.outer}` }} aria-live="polite">{shown}</p>
           <p className="label text-[22px] font-black tracking-wide text-white">day streak!</p>
-          <p className="label mt-1 text-[12px] font-black text-white/80">{taps === 0 ? 'Tap the flame!' : look.evolved ? look.stage : `${taps} ${taps === 1 ? 'spark' : 'sparks'}`}</p>
+          <p className="label mt-1 text-[12px] font-black text-white/80">{!alight ? 'No flame yet' : taps === 0 ? 'Tap the flame!' : look.evolved ? look.stage : `${taps} ${taps === 1 ? 'spark' : 'sparks'}`}</p>
         </div>
 
         <div className="animate-rise mt-4 flex items-end gap-2" ref={quest}>
@@ -141,6 +156,9 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
           <p key={bubble} className="animate-pop mb-6 max-w-[230px] rounded-2xl border-2 border-line bg-card px-4 py-2.5 text-left text-[15px] font-bold text-body">{bubble}</p>
         </div>
 
+        </div>
+
+        <div className="flex w-full max-w-[360px] flex-col items-center">
         <ol className="mt-5 flex gap-2 rounded-2xl border-2 border-line bg-card px-3 py-3" aria-label="Your last seven days">
           {week.map((day, i) => (
             <li key={day.key} className="streak-day flex w-10 flex-col items-center gap-1" style={{ animationDelay: `${TICK_DELAY_MS + i * DAY_STAGGER_MS}ms` }}>
@@ -152,7 +170,9 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
           ))}
         </ol>
 
-        {milestone && (
+        <FlameJourney streak={streak} best={best} />
+
+        {alight && milestone && (
           <div className="mt-4 w-full max-w-[340px]">
             <div className="flex justify-between text-[13px] font-bold text-white/90">
               <span>{milestone.left} more {milestone.left === 1 ? 'day' : 'days'} to a Legendary chest</span>
@@ -163,18 +183,19 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       <footer className="relative border-t-2 border-line bg-card px-4 py-4">
         <div className="mx-auto flex w-full max-w-[600px] flex-col gap-2.5">
           {note && <p className="text-center text-[14px] font-bold text-mute" role="status">{note}</p>}
-          <div className="grid grid-cols-2 gap-2.5">
-            <Button variant="secondary" size="lg" onClick={() => run('download')} disabled={busy !== null}><Download size={18} strokeWidth={3} />{busy === 'download' ? 'Saving…' : 'Download'}</Button>
-            <button type="button" onClick={() => run('share')} disabled={busy !== null} className="story-btn flex h-[50px] items-center justify-center gap-2 label rounded-2xl border-b-4 text-[15px] font-bold text-white active:translate-y-1 active:border-b-0">
-              <Share2 size={18} strokeWidth={3} />{busy === 'share' ? 'Making card…' : 'Share to story'}
+          {alight && <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" size="lg" onClick={() => run('download')} disabled={busy !== null}><Download size={18} strokeWidth={3} />{busy === 'download' ? 'Saving…' : 'Save image'}</Button>
+            <button type="button" onClick={() => run('share')} disabled={busy !== null} className="story-btn flex h-[50px] items-center justify-center gap-1.5 whitespace-nowrap label rounded-2xl border-b-4 px-2 text-[12px] sm:text-[15px] font-bold text-white active:translate-y-1 active:border-b-0">
+              <Share2 size={18} strokeWidth={3} />{busy === 'share' ? 'Opening…' : 'Instagram story'}
             </button>
-          </div>
-          <Button size="lg" onClick={onContinue}>Continue</Button>
+          </div>}
+          <Button size="lg" onClick={onContinue}>{doneToday ? 'Continue' : 'Start a lesson'}</Button>
         </div>
       </footer>
     </div>

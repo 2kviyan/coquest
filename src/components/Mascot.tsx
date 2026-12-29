@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import type { CSSProperties } from 'react'
 import type { Expression } from '../lib/types'
 
 /**
@@ -114,7 +115,7 @@ function Arm({ side, angle, fill, swing }: { side: 'left' | 'right'; angle: numb
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot})`}>
       {/* The inner group swings around the shoulder, which is the origin of this coordinate system. */}
-      <g className={swing ? SWING_CLASS[swing] : undefined}>
+      <g className={swing ? SWING_CLASS[swing] : `q-arm q-arm-${side}`}>
         <ellipse cx="0" cy="13" rx="9.5" ry="17" fill={fill} stroke="#1741B8" strokeWidth="1.5" />
       </g>
     </g>
@@ -128,10 +129,20 @@ function Arm({ side, angle, fill, swing }: { side: 'left' | 'right'; angle: numb
  */
 export type Motion = 'wave' | 'jump' | 'tilt' | 'nod' | 'sway' | 'pump' | 'float' | 'dance' | 'spin' | 'shake' | 'look' | 'talk'
 
-const MOTION_CLASS: Partial<Record<Motion, string>> = {
+const MOTION_CLASS: Record<Motion, string> = {
+  wave: 'q-wave-body', pump: 'q-pump-body',
   jump: 'q-jump', tilt: 'q-tilt', nod: 'q-nod', sway: 'q-sway', float: 'q-float',
   dance: 'q-dance', spin: 'q-spin', shake: 'q-shake', look: 'q-ponder', talk: 'q-chat',
 }
+
+/** Smaller than this the mascot only blinks: tiny moving parts look like flicker. */
+const LIVELY_FROM_PX = 56
+const SHIFT_STEPS = 23
+const SHIFT_STEP_S = 0.31
+
+/** A negative delay from the element id, so mascots on the same screen are out of step. */
+const idleShift = (uid: string): string =>
+  `-${([...uid].reduce((sum, ch) => sum + ch.charCodeAt(0) * 7, 0) % SHIFT_STEPS) * SHIFT_STEP_S}s`
 
 function armsFor(motion: Motion | undefined, pose: Pose): [number, number] {
   if (motion === 'wave') return [8, 135]
@@ -157,6 +168,8 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
   const pose = POSES[expression]
   const arms = armsFor(motion, pose)
   const pumping = motion === 'pump' || motion === 'dance'
+  const lively = size >= LIVELY_FROM_PX
+  const moving = motion ? `q-motion ${MOTION_CLASS[motion]}` : lively ? `q-idle q-idle-${expression}` : undefined
   const id = (name: string) => `${name}-${uid}`
 
   return (
@@ -166,8 +179,8 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
       height={size * 1.05}
       role="img"
       aria-label={`QUEST looking ${expression}`}
-      className={`${float ? 'animate-bob' : ''} ${className}`}
-      style={{ overflow: 'visible' }}
+      className={`${lively ? 'q-live' : ''} ${motion ? `q-do-${motion}` : ''} ${float ? 'animate-bob' : ''} ${className}`}
+      style={{ overflow: 'visible', '--q-shift': idleShift(uid) } as CSSProperties}
     >
       <defs>
         <radialGradient id={id('body')} cx="38%" cy="28%" r="80%">
@@ -190,18 +203,19 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
         ))}
       </defs>
 
-      <ellipse cx="100" cy="198" rx="50" ry="6.5" fill="#000" opacity="0.32" />
+      <ellipse className="q-shadow" cx="100" cy="198" rx="50" ry="6.5" fill="#000" opacity="0.32" />
 
       <g className={enter ? 'q-motion q-enter' : undefined}>
-      <g className={motion && MOTION_CLASS[motion] ? `q-motion ${MOTION_CLASS[motion]}` : undefined}>
+      <g className={moving}>
       <g transform={`rotate(${pose.tilt} 100 180)`}>
+      <g className="q-breathe">
         {/* feet */}
         <ellipse cx="78" cy="184" rx="16" ry="10" fill="#1A45C4" />
         <ellipse cx="122" cy="184" rx="16" ry="10" fill="#1A45C4" />
 
         {/* side fins */}
-        <path d="M40 90 C22 80 16 100 35 110 Z" fill="#06B6D4" />
-        <path d="M160 90 C178 80 184 100 165 110 Z" fill="#06B6D4" />
+        <path className="q-flap q-arm-left" style={{ transformOrigin: '38px 100px' }} d="M40 90 C22 80 16 100 35 110 Z" fill="#06B6D4" />
+        <path className="q-flap q-arm-right" style={{ transformOrigin: '162px 100px' }} d="M160 90 C178 80 184 100 165 110 Z" fill="#06B6D4" />
 
         {/* head fin — QUEST's signature silhouette */}
         <g transform={`rotate(${pose.fin} 108 46)`}>
@@ -229,9 +243,11 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
         {/* explorer satchel */}
         <path d="M60 70 Q104 112 141 146" stroke="#8A5A2B" strokeWidth="6.5" strokeLinecap="round" fill="none" />
         <path d="M60 70 Q104 112 141 146" stroke="#B9824A" strokeWidth="3" strokeLinecap="round" fill="none" />
+        <g className="q-bag" style={{ transformOrigin: '138px 142px' }}>
         <rect x="124" y="140" width="33" height="27" rx="7" fill="#A8713A" />
         <path d="M124 147 Q124 140 131 140 H150 Q157 140 157 147 V151 Q140.5 162 124 151 Z" fill="#C99355" />
         <rect x="137" y="151" width="7" height="8" rx="2" fill="#67E8F9" />
+        </g>
 
         {/* face */}
         {EYES.map((cx, i) => (
@@ -243,6 +259,7 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
         {/* arms */}
         <Arm side="left" angle={arms[0]} fill="#2459DE" swing={pumping ? 'pump-rev' : undefined} />
         <Arm side="right" angle={arms[1]} fill="#2459DE" swing={motion === 'wave' ? 'wave' : pumping ? 'pump' : undefined} />
+      </g>
       </g>
       </g>
       </g>

@@ -40,6 +40,11 @@ export async function claimUsername(accountId: string, name: string, config: Reg
 
 const STARTER_DIGITS = 6
 
+const STARTER_NAME = new RegExp(`^explorer_\\d{${STARTER_DIGITS}}$`)
+
+/** True while an account still has its placeholder name, so its owner has never said what to call them. */
+export const isStarterUsername = (name: string): boolean => STARTER_NAME.test(name)
+
 /** A placeholder name for a new account, such as "explorer_482913". It never comes from the email, because names are public. */
 export const starterUsername = (): string => {
   const [n] = crypto.getRandomValues(new Uint32Array(1))

@@ -10,6 +10,7 @@ import { activeTier } from './lib/plans'
 import { useLandOnLearn } from './lib/useLandOnLearn'
 import { useTapHaptics } from './lib/useTapHaptics'
 import { usePlanSync } from './lib/usePlanSync'
+import { useStreakPage } from './lib/useStreakPage'
 import { useUsernameClaim } from './lib/useUsernameClaim'
 import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
@@ -40,6 +41,7 @@ const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
 const Tutor = lazy(() => import('./pages/Tutor').then((m) => ({ default: m.Tutor })))
+const Streak = lazy(() => import('./pages/Streak').then((m) => ({ default: m.Streak })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
 
 function Loading() {
@@ -68,6 +70,7 @@ export default function App() {
   usePageViews()
   usePlanSync()
   useUsernameClaim()
+  useStreakPage(state, status === 'ready' && state.onboarded && !greetPending)
   const publicPage = pageByPath(pathname)
   usePrivateSeo(isAppPath(pathname) && status !== 'loading', pathname)
 
@@ -92,6 +95,7 @@ export default function App() {
         {/* Signed-in players who land on the log-in page (just logged in) go to their path */}
         <Route path="/login" element={<Navigate to="/learn" replace />} />
         <Route path="/lesson/:lessonId" element={<LessonPage />} />
+        <Route path="/streak" element={<Streak />} />
         <Route path="/boss/:bossId" element={<BossBattle />} />
 
         {/* Content column with the right-hand rail, as in the kit's web layout */}

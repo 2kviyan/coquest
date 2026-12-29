@@ -9,8 +9,9 @@ import { Button, cx } from '../components/ui'
 import { googleConfigured } from '../lib/googleSignIn'
 import { haptic } from '../lib/haptics'
 import { useSeo } from '../lib/useSeo'
-import { MIN_PASSWORD, isEmail, legacyProfile } from '../lib/localAuth'
+import { MIN_PASSWORD, isEmail, lastPlayer, legacyProfile } from '../lib/localAuth'
 import { rememberVisit, wasHereBefore } from '../lib/remember'
+import { isStarterUsername } from '../lib/usernames'
 import { useApp } from '../state/AppContext'
 
 type Mode = 'signup' | 'login'
@@ -97,10 +98,12 @@ export function Auth() {
   const { search, pathname } = useLocation()
   useSeo({ title: 'Log in to CoQuest', description: 'Log in or create a free CoQuest account.', path: pathname, noindex: true })
   const legacy = useMemo(() => (cloud ? null : legacyProfile()), [cloud])
+  // The last player here is greeted by name, with their email filled in.
+  const known = useMemo(() => (cloud ? null : lastPlayer()), [cloud])
+  const knownName = known && !isStarterUsername(known.username) ? known.username : null
   const [mode, setMode] = useState<Mode>(() => (new URLSearchParams(search).has('signup') || !wasHereBefore() ? 'signup' : 'login'))
   const [email, setEmail] = useState('')
-  // Players who signed out find their email already filled in.
-  const [login, setLogin] = useState(lastLogin)
+  const [login, setLogin] = useState(() => known?.email ?? lastLogin())
   const [password, setPassword] = useState('')
   const [shown, setShown] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
@@ -209,7 +212,7 @@ export function Auth() {
 
       <main className="flex shrink-0 flex-col px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-1 sm:px-10 lg:overflow-y-auto lg:py-4">
         <div className="mx-auto w-full max-w-[420px] lg:my-auto">
-          <h2 className="text-center text-[24px] font-extrabold leading-tight tracking-tight text-ink lg:text-left lg:text-[34px]">{signingUp ? 'Create your account' : 'Welcome back'}</h2>
+          <h2 className="text-center text-[24px] font-extrabold leading-tight tracking-tight text-ink lg:text-left lg:text-[34px]">{signingUp ? 'Create your account' : knownName ? `Welcome back, ${knownName}` : 'Welcome back'}</h2>
           <p className="mb-5 mt-1 hidden text-[16px] text-mute lg:block">{signingUp ? 'It is free, and takes under a minute.' : 'Log in to keep your streak going.'}</p>
 
           <div role="tablist" aria-label="Sign up or log in" className="relative mb-3 mt-2.5 grid grid-cols-2 lg:mb-5 lg:mt-0 rounded-2xl bg-surface p-1">

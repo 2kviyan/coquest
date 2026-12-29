@@ -7,12 +7,14 @@ import { Button, ScreenFooter } from '../components/ui'
 import { daySeed } from '../content/reminders'
 import { dayKey } from '../lib/dates'
 import { liveStreak } from '../lib/gamification'
-import { welcomeBack, withName } from '../lib/greeting'
+import { savedProgressLine, welcomeBack, withName } from '../lib/greeting'
 import { useNameAnswer } from '../lib/useNameAnswer'
+import { isStarterUsername } from '../lib/usernames'
 import { useApp } from '../state/AppContext'
 
-const STEPS = ['hello', 'name', 'ready'] as const
-type Step = (typeof STEPS)[number]
+type Step = 'hello' | 'name' | 'ready'
+const REMEMBERED: readonly Step[] = ['ready']
+const ASK_NAME: readonly Step[] = ['hello', 'name', 'ready']
 
 /** QUEST's speech bubble, pointing down at it. */
 function Bubble({ children }: { children: ReactNode }) {
@@ -25,15 +27,19 @@ function Bubble({ children }: { children: ReactNode }) {
 }
 
 /**
- * Shown after every log-in by a returning learner: QUEST says hello, asks what to call them,
- * then sends them off by name.
+ * Shown after every log-in by a returning learner. QUEST remembers them: one hello by name with their
+ * saved streak and progress, then straight in. Only accounts that never chose a name are asked for one.
  */
 export function WelcomeBack() {
   const { state, finishGreeting } = useApp()
   const nameAnswer = useNameAnswer()
+  // Decided once, on arrival: choosing a name must not change the steps halfway through.
+  const [steps] = useState<readonly Step[]>(() => (isStarterUsername(state.username) ? ASK_NAME : REMEMBERED))
   const [index, setIndex] = useState(0)
-  const step: Step = STEPS[index]
+  const step = steps[index]
+  const remembered = steps === REMEMBERED
   const streak = liveStreak(state)
+  const saved = savedProgressLine(state.xp, Object.keys(state.lessons).length)
 
   const advance = async () => {
     if (step === 'name' && !(await nameAnswer.save())) return
@@ -59,8 +65,9 @@ export function WelcomeBack() {
         return (
           <div className="flex flex-col items-center py-4 text-center">
             <Bubble>
-              <span className="block text-[26px]">{withName('Nice to see you!', state.username)}</span>
-              <span className="mt-1 block text-[17px] font-semibold text-body">{streak > 0 ? 'Let’s keep that streak burning.' : 'Let’s start a new streak today.'}</span>
+              <span className="block text-[26px]">{withName(remembered ? 'Welcome back!' : 'Nice to see you!', state.username)}</span>
+              <span className="mt-1 block text-[17px] font-semibold text-body">{streak > 0 ? `Your ${streak}-day streak is waiting for you.` : 'Let’s start a new streak today.'}</span>
+              {saved && <span className="mt-1 block text-[15px] font-semibold text-mute">{saved}</span>}
             </Bubble>
             <div className="relative">
               <Mascot expression="excited" motion="dance" size={190} />
@@ -74,7 +81,7 @@ export function WelcomeBack() {
   return (
     <div className="flex h-full flex-col bg-card">
       <div className="flex flex-1 items-center overflow-y-auto">
-        <div key={step} className="animate-rise mx-auto w-full max-w-[600px] px-4 py-6">{content}</div>
+        <div key={step} className="animate-rise mx-auto w-full tablet-roomy max-w-[600px] px-4 py-6">{content}</div>
       </div>
       <ScreenFooter>
         <span />

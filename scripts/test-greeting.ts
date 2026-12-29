@@ -4,7 +4,8 @@
  *   node scripts/test-greeting.ts
  */
 import assert from 'node:assert/strict'
-import { addressed, clearLoginGreeting, loginGreetingPending, markLoginGreeting, usernameProblem, welcomeBack, withName } from '../src/lib/greeting.ts'
+import { addressed, clearLoginGreeting, loginGreetingPending, markLoginGreeting, savedProgressLine, usernameProblem, welcomeBack, withName } from '../src/lib/greeting.ts'
+import { isStarterUsername, starterUsername } from '../src/lib/usernames.ts'
 
 let passed = 0
 const test = (name: string, fn: () => void) => {
@@ -69,6 +70,19 @@ test('welcome back greets by name and mentions a running streak', () => {
   assert.match(streaky, /12-day streak/)
   // Different days give different openings.
   assert.notEqual(welcomeBack('ada', 0, 0), welcomeBack('ada', 0, 1))
+})
+
+test('a returning learner sees the progress that was kept', () => {
+  assert.equal(savedProgressLine(0, 0), null)
+  assert.equal(savedProgressLine(20, 0), '20 XP, right where you left it.')
+  assert.equal(savedProgressLine(20, 1), '20 XP and 1 lesson, right where you left them.')
+  assert.equal(savedProgressLine(1240, 6), '1,240 XP and 6 lessons, right where you left them.')
+})
+
+test('only placeholder names count as never having picked one', () => {
+  assert.equal(isStarterUsername(starterUsername()), true)
+  assert.equal(isStarterUsername('ada'), false)
+  assert.equal(isStarterUsername('explorer_ada'), false)
 })
 
 test('a log-in marks the name question as pending until it is answered', () => {

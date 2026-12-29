@@ -43,7 +43,7 @@ const slidePill = 'pointer-events-none absolute rounded-2xl border-2 border-blue
 
 const navClass = (active: boolean) =>
   cx(
-    'label press relative flex h-[56px] shrink-0 items-center gap-5 rounded-2xl border-2 border-transparent px-3 text-[16px] transition-colors',
+    'label press relative flex h-[56px] shrink-0 items-center justify-center gap-5 rounded-2xl border-2 border-transparent text-[16px] lg:justify-start lg:px-3 transition-colors',
     active ? 'text-blue' : 'text-mute hover:bg-surface',
   )
 
@@ -61,7 +61,7 @@ function useRewardWaiting(): boolean {
   return canClaimDaily(state, dayKey()) || state.chests.length > 0
 }
 
-/** Desktop: the full navigation with labels. */
+/** Tablets: a slim column of icons. Desktop: the full navigation with labels. */
 export function Sidebar() {
   const { state } = useApp()
   const { pathname } = useLocation()
@@ -69,24 +69,26 @@ export function Sidebar() {
   const profileOn = isActive(PROFILE_MATCH, pathname)
   const at = sectionIndex(pathname)
   return (
-    <aside className="sticky top-0 z-40 hidden h-screen w-72 shrink-0 flex-col border-r-2 border-line px-4 lg:flex 2xl:w-80 2xl:px-5">
-      <Link to="/" className="px-4 pb-6 pt-8" aria-label="CoQuest home"><Wordmark /></Link>
+    <aside className="sticky top-0 z-40 hidden h-dvh w-[88px] shrink-0 flex-col border-r-2 border-line px-3 md:flex lg:w-72 lg:px-4 2xl:w-80 2xl:px-5">
+      <Link to="/" className="flex justify-center pb-6 pt-7 lg:block lg:px-4 lg:pt-8" aria-label="CoQuest home">
+        <img src="/favicon.svg" alt="" className="h-12 w-12 lg:hidden" /><span className="hidden lg:block"><Wordmark /></span>
+      </Link>
       <nav className="relative flex flex-1 flex-col gap-2" aria-label="Main">
         <span className={cx(slidePill, 'glow-blue inset-x-0 top-0 h-[56px]', at < 0 && 'opacity-0')} style={{ transform: `translateY(${Math.max(0, at) * ROW_STEP_PX}px)` }} aria-hidden="true" />
         {NAV.map(({ to, label, icon: Icon, match }) => {
           const on = isActive(match, pathname)
           return (
-            <Link key={to} to={to} aria-current={on ? 'page' : undefined} className={navClass(on)}>
+            <Link key={to} to={to} aria-label={label} title={label} aria-current={on ? 'page' : undefined} className={navClass(on)}>
               <span className="relative">
                 <Icon size={32} />
                 {to === '/rewards' && waiting && <Dot className="-right-1 -top-1" />}
               </span>
-              {label}
+              <span className="hidden lg:inline">{label}</span>
             </Link>
           )
         })}
-        <Link to="/profile" aria-current={profileOn ? 'page' : undefined} className={navClass(profileOn)}>
-          <Avatar avatar={state.avatar} size={32} />Profile
+        <Link to="/profile" aria-label="Profile" title="Profile" aria-current={profileOn ? 'page' : undefined} className={navClass(profileOn)}>
+          <Avatar avatar={state.avatar} size={32} /><span className="hidden lg:inline">Profile</span>
         </Link>
       </nav>
     </aside>
@@ -94,7 +96,7 @@ export function Sidebar() {
 }
 
 /**
- * Phones and tablets: a plain bar fixed along the bottom edge, six equal cells with the icon
+ * Phones: a plain bar fixed along the bottom edge, six equal cells with the icon
  * alone. The current section's icon sits in an outlined, tinted box. Profile is at the top left.
  */
 export function TabBar() {
@@ -103,7 +105,7 @@ export function TabBar() {
   // Profile has no cell here, so the highlight fades out on it.
   const at = NAV.findIndex((item) => isActive(item.match, pathname))
   return (
-    <nav className="bottom-tabs fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+    <nav className="bottom-tabs fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
       {isWinterSeason() && <SnowDrift />}
       <ul className="relative mx-auto flex h-16 max-w-xl items-center justify-around px-1.5">
         <li className={cx('pointer-events-none absolute inset-y-2 left-1.5 w-[calc((100%-12px)/6)] transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.3,1.35,0.5,1)]', at < 0 && 'opacity-0')} style={{ transform: `translateX(${Math.max(0, at) * 100}%)` }} aria-hidden="true">

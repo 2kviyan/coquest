@@ -1,4 +1,4 @@
-import { BOLT_EDGE, BOLT_FILL, BOLT_PATH, FLAME_INNER_PATH as FLAME_INNER, FLAME_OUTER_PATH as FLAME_OUTER, boltAngle, flameLook, type FlameLook } from './flameLook.ts'
+import { BOLT_EDGE, BOLT_FILL, BOLT_PATH, FLAME_INNER_PATH as FLAME_INNER, FLAME_OUTER_PATH as FLAME_OUTER, boltAngle, emberSpot, flameLook, lickPlace, type FlameLook } from './flameLook.ts'
 import { shareFileName, type WeekDay } from './streakShare.ts'
 
 /** Instagram story size. */
@@ -10,8 +10,8 @@ const FONT = '"Inter Variable", Inter, system-ui, sans-serif'
 const FLAME_BASE_Y = 772
 /** Where the flame's base sits inside its 32 x 32 box. */
 const FLAME_BASE_SHARE = 27 / 32
-const FLAME_SIZE = 560
-const FLAME_GROWTH = 150
+const FLAME_SIZE = 430
+const FLAME_GROWTH = 280
 const BOLT_SIZE = 120
 /** Bolts sit on an oval around the flame: wide to the sides, short above, so they stay clear of the title. */
 const BOLT_REACH_X = 0.66
@@ -95,18 +95,26 @@ const drawShape = (ctx: CanvasRenderingContext2D, path: string, x: number, y: nu
 
 /** The big white flame: grows with the streak, its core cools from yellow to icy blue, bolts crackle around it. */
 const drawFlame = (ctx: CanvasRenderingContext2D, look: FlameLook) => {
-  const size = FLAME_SIZE + FLAME_GROWTH * look.heat
+  const size = FLAME_SIZE + FLAME_GROWTH * look.growth
   const left = STORY_WIDTH / 2 - size / 2
   const top = FLAME_BASE_Y - size * FLAME_BASE_SHARE
   ctx.save()
   ctx.shadowColor = look.evolved ? look.outer : 'rgba(255, 200, 80, 0.9)'
   ctx.shadowBlur = look.evolved ? 70 + 70 * look.heat : 50
   ctx.shadowOffsetY = 0
+  for (let i = 0; i < look.licks; i++) {
+    const { x, scale } = lickPlace(i)
+    const lick = size * scale
+    ctx.globalAlpha = 0.72
+    drawShape(ctx, FLAME_OUTER, STORY_WIDTH / 2 + (x * size) / 32 - lick / 2, FLAME_BASE_Y - lick * FLAME_BASE_SHARE, lick, '#FFFFFF')
+  }
+  ctx.globalAlpha = 1
   drawShape(ctx, FLAME_OUTER, left, top, size, '#FFFFFF')
   ctx.restore()
   drawShape(ctx, FLAME_INNER, left, top, size, look.inner)
   const cx = STORY_WIDTH / 2
   const cy = top + size / 2
+  drawEmbers(ctx, look, cx, cy, size)
   drawCrackles(ctx, look, cx, cy, size)
   for (let i = 0; i < look.bolts; i++) {
     const angle = boltAngle(i, look.bolts)
@@ -124,6 +132,20 @@ const drawFlame = (ctx: CanvasRenderingContext2D, look: FlameLook) => {
     ctx.stroke(bolt)
     ctx.restore()
   }
+}
+
+/** Embers floating beside the flame, more as the streak grows. */
+const drawEmbers = (ctx: CanvasRenderingContext2D, look: FlameLook, cx: number, cy: number, size: number) => {
+  for (let i = 0; i < look.embers; i++) {
+    const [a, b] = emberSpot(i)
+    const side = i % 2 ? 1 : -1
+    ctx.beginPath()
+    ctx.arc(cx + side * size * (0.3 + a * 0.32), cy + size * (0.3 - b * 0.72), 5 + b * 9, 0, Math.PI * 2)
+    ctx.fillStyle = i % 3 ? look.inner : '#FFFFFF'
+    ctx.globalAlpha = 0.55 + a * 0.4
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
 }
 
 /** Little zig-zags of lightning on both sides of the flame, more as the streak grows. */

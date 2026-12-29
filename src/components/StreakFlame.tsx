@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { BOLT_EDGE, BOLT_FILL, BOLT_PATH, FLAME_INNER_PATH, FLAME_OUTER_PATH, boltAngle, flameLook } from '../lib/flameLook'
+import { BOLT_EDGE, BOLT_FILL, BOLT_PATH, FLAME_INNER_PATH, FLAME_OUTER_PATH, boltAngle, emberSpot, flameLook, lickPlace } from '../lib/flameLook'
 import { FlameIcon } from './icons'
 import { cx } from './ui'
 
@@ -45,6 +45,39 @@ function Crackles({ count, px, color }: { count: number; px: number; color: stri
   )
 }
 
+/** The flame flickers faster as it grows. */
+const FLICKER_S = 1.5
+const FLICKER_GAIN_S = 0.6
+const LICK_STAGGER_S = 0.21
+/** Embers: how wide they spread and how high they rise, as shares of the flame size. */
+const EMBER_SPREAD = 0.62
+const EMBER_RISE = 0.75
+const EMBER_BASE_PX = 4
+const EMBER_LOOP_S = 1.7
+
+/** Sparks that lift off the flame and burn out, more of them as the streak grows. */
+function Embers({ count, px, colors }: { count: number; px: number; colors: readonly string[] }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => {
+        const [a, b, c] = emberSpot(i)
+        const dot = EMBER_BASE_PX + Math.round(b * 5)
+        const style = {
+          width: dot,
+          height: dot,
+          left: `calc(50% + ${(a - 0.5) * px * EMBER_SPREAD}px)`,
+          background: colors[i % colors.length],
+          animationDelay: `-${c * 2 * EMBER_LOOP_S}s`,
+          animationDuration: `${EMBER_LOOP_S + b}s`,
+          '--sway': `${(b - 0.5) * px * 0.5}px`,
+          '--rise': `${-px * (EMBER_RISE + a * 0.5)}px`,
+        } as CSSProperties
+        return <span key={i} className="flame-ember pointer-events-none absolute bottom-[35%] rounded-full" style={style} aria-hidden="true" />
+      })}
+    </>
+  )
+}
+
 interface Props {
   streak: number
   size: number
@@ -56,8 +89,8 @@ interface Props {
 }
 
 /**
- * The streak flame, evolving with the streak: normal orange fire up to 6 days, then from day 7 bigger
- * every day, cooler (violet, blue) and crackling with more and more lightning, up to 365 days.
+ * The streak flame, evolving with the streak: bigger every day, with more side flames and embers. From day 7 it changes
+ * colour and crackles with more and more lightning, up to 365 days.
  */
 export function StreakFlame({ streak, size, grow = false, plain = false, className }: Props) {
   if (streak <= 0) return <FlameIcon size={size} muted className={className} />
@@ -68,13 +101,22 @@ export function StreakFlame({ streak, size, grow = false, plain = false, classNa
 
   return (
     <span className={cx('relative inline-flex shrink-0', className)} style={{ width: px, height: px }} role="img" aria-label={`${look.stage}: ${streak}-day streak`}>
-      {grow && look.evolved && (
+      {grow && (
         <span className="flame-aura pointer-events-none absolute -inset-[20%] rounded-full" style={{ background: `radial-gradient(circle, ${look.outer}66 0%, transparent 62%)` }} aria-hidden="true" />
       )}
-      <svg viewBox="0 0 32 32" width={px} height={px} className="streak-flicker relative" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width={px} height={px} className="streak-flicker relative" style={{ overflow: 'visible', animationDuration: `${FLICKER_S - look.growth * FLICKER_GAIN_S}s` }} aria-hidden="true">
+        {grow && Array.from({ length: look.licks }, (_, i) => {
+          const { x, scale } = lickPlace(i)
+          return (
+            <g key={i} transform={`translate(${16 + x} 27) scale(${scale}) translate(-16 -27)`}>
+              <path className="streak-lick" style={{ animationDelay: `-${i * LICK_STAGGER_S}s` }} d={FLAME_OUTER_PATH} fill={look.outer} opacity="0.8" />
+            </g>
+          )
+        })}
         <path d={FLAME_OUTER_PATH} fill={look.outer} />
         <path d={FLAME_INNER_PATH} fill={look.inner} />
       </svg>
+      {grow && <Embers count={look.embers} px={px} colors={[look.outer, look.inner, '#FFFFFF']} />}
       {grow && look.crackles > 0 && <Crackles count={look.crackles} px={px} color={look.outer} />}
       {Array.from({ length: bolts }, (_, i) => {
         const angle = grow ? boltAngle(i, bolts) : Math.PI / 4

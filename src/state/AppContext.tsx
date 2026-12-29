@@ -4,7 +4,7 @@ import { awardAchievements } from '../lib/achievements'
 import { dayKey, weekStartOf } from '../lib/dates'
 import { applyActivity, levelFromXp, newUserState } from '../lib/gamification'
 import type { Activity } from '../lib/gamification'
-import { clearLegacyProfile, createAccount, deleteAccount, getSession, googleAccount, legacyProfile, loadAccountState, renameAccount, saveAccountState, setSession, usernameOf, usernameTaken, verifyLogin } from '../lib/localAuth'
+import { clearLegacyProfile, createAccount, deleteAccount, emailTaken, getSession, googleAccount, legacyProfile, loadAccountState, renameAccount, saveAccountState, setSession, usernameOf, usernameTaken, verifyLogin } from '../lib/localAuth'
 import { signInWithGooglePopup } from '../lib/googleSignIn'
 import { clearLoginGreeting, loginGreetingPending, markLoginGreeting } from '../lib/greeting'
 import { keepStorage } from '../lib/remember'
@@ -95,7 +95,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [greetPending, setGreetPending] = useState<boolean>(() => loginGreetingPending())
-  /** Every log-in ends with QUEST asking for the learner's name; the flag survives a Google redirect. */
+  /** Every log-in ends with QUEST greeting the learner; the flag survives a Google redirect. */
   const greetAfterLogin = useCallback(() => {
     markLoginGreeting()
     setGreetPending(true)
@@ -250,6 +250,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(async (email: string, password: string) => {
     if (!supabase) {
+      // Someone who already has an account and signs up again with the right password is simply logged in.
+      const known = emailTaken(email) ? await verifyLogin(email, password).catch(() => null) : null
+      if (known) {
+        greetAfterLogin()
+        enterLocal(known, loadAccountState(known) ?? newUserState(usernameOf(known) ?? starterUsername()))
+        return 'ready' as const
+      }
       // Progress from before log-in existed carries over to the first account made in this browser.
       const legacy = legacyProfile()
       const username = legacy && !usernameTaken(legacy.username) ? legacy.username : starterUsername()

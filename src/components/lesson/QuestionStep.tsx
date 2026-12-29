@@ -116,7 +116,7 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
   return (
     <>
       <div className="step-in flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
+        <div className="mx-auto flex tablet-roomy min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           {review && <p className="label animate-spring mb-3 self-start rounded-lg bg-purple/15 px-2.5 py-1 text-[12px] text-purple-dark">Previous mistake</p>}
           <div className="flex items-end gap-3">
             <Mascot key={verdict ?? 'ask'} expression={face} motion={motion} size={96} className="shrink-0" />
