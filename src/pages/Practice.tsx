@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Mascot } from '../components/Mascot'
 import { Monster } from '../components/Monster'
+import { QuickPractice } from '../components/QuickPractice'
 import { PuzzleIcon } from '../components/icons'
 import { Bar, LinkButton, cx } from '../components/ui'
 import { LANG_LABEL, allBosses } from '../content'
@@ -24,7 +25,7 @@ function Heading({ children, right }: { children: ReactNode; right?: ReactNode }
 
 const LIST = 'divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line bg-card'
 
-function Task({ to, icon, title, body, done, action }: { to: string; icon: ReactNode; title: string; body: string; done?: boolean; action: string }) {
+function Task({ to, icon, title, body, done, quiet, action }: { to: string; icon: ReactNode; title: string; body: string; done?: boolean; quiet?: boolean; action: string }) {
   return (
     <li className="flex items-center gap-4 p-4">
       <span className="flex w-12 shrink-0 justify-center">{icon}</span>
@@ -34,7 +35,7 @@ function Task({ to, icon, title, body, done, action }: { to: string; icon: React
       </span>
       {done
         ? <Link to={to} aria-label={`${title}: done, open again`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ok text-white"><Check size={22} strokeWidth={3.5} /></Link>
-        : <LinkButton to={to} variant="blue">{action}</LinkButton>}
+        : <LinkButton to={to} variant={quiet ? 'secondary' : 'blue'}>{action}</LinkButton>}
     </li>
   )
 }
@@ -67,7 +68,7 @@ function Redo({ state }: { state: UserState }) {
       <Heading>Worth another go</Heading>
       <ul className={LIST}>
         {redo.map(({ ref, accuracy }) => (
-          <Task key={ref.lesson.id} to={`/lesson/${ref.lesson.id}`} icon={<span className="tnum text-[17px] font-extrabold text-flame">{accuracy}%</span>} title={ref.lesson.title} body={`${ref.course.name}, ${ref.unit.title}`} action="Redo" />
+          <Task key={ref.lesson.id} to={`/lesson/${ref.lesson.id}`} icon={<span className="tnum text-[17px] font-extrabold text-flame">{accuracy}%</span>} title={ref.lesson.title} body={`${ref.course.name}, ${ref.unit.title}`} action="Redo" quiet />
         ))}
       </ul>
     </>
@@ -133,13 +134,14 @@ function Playground() {
   )
 }
 
-/** The Practice tab: today's two tasks, lessons worth repeating, then bosses, duels, the playground and statistics. */
+/** The Practice tab: a round of questions, today's two tasks, lessons worth repeating, then bosses, duels, the playground and statistics. */
 export function Practice() {
   const { state } = useApp()
   const today = dayKey()
   return (
     <div className="pb-4">
       <h1 className="text-2xl font-extrabold text-ink">Practice</h1>
+      <QuickPractice state={state} course={state.profile.language ?? DEFAULT_COURSE} />
       <Today state={state} today={today} />
       <Redo state={state} />
       <Compete state={state} />
